@@ -20,6 +20,8 @@ public final class MiningSession {
    }
 
    private final Map<String, Long> raw = new LinkedHashMap<>();
+   /** Corpse keys used: corpse type -> how many. */
+   private final Map<Corpse, Long> keys = new LinkedHashMap<>();
    private boolean started;
    private long activeMs;
    /** Time since you last mined, counted in only when you mine again within the idle time (a short break). */
@@ -38,6 +40,30 @@ public final class MiningSession {
       } else {
          this.raw.put(k, v);
       }
+   }
+
+   /** A key of this corpse type was used. */
+   public void addKey(Corpse c, long n) {
+      if (c != null && c.needsKey() && n > 0L) {
+         this.keys.merge(c, n, Long::sum);
+      }
+   }
+
+   public Map<Corpse, Long> keys() {
+      return Map.copyOf(this.keys);
+   }
+
+   /** Coins the keys used cost (a key with no known price counts 0). price gives a bazaar id's coins. */
+   public double keyCost(ToDoubleFunction<String> price) {
+      double t = 0.0;
+      for (Map.Entry<Corpse, Long> e : this.keys.entrySet()) {
+         double p = e.getKey().keyPrice(price);
+         if (Double.isFinite(p)) {
+            t += p * e.getValue();
+         }
+      }
+
+      return t;
    }
 
    /** Called every tick: mining = you are breaking a block on a mining island now. */
@@ -66,7 +92,7 @@ public final class MiningSession {
    }
 
    public boolean isEmpty() {
-      return !this.started && this.raw.isEmpty();
+      return !this.started && this.raw.isEmpty() && this.keys.isEmpty();
    }
 
    public boolean paused(long now, long idleMs) {
@@ -93,12 +119,20 @@ public final class MiningSession {
     * is no compacting family.
     */
    public List<Line> lines(MiningItems.Tier tier, ToDoubleFunction<String> price, Function<String, String> nameOf) {
+      return lines(tier, false, price, nameOf);
+   }
+
+   /**
+    * forgePrices: the families that are refined in the forge (Tungsten, Umber) are worth their Refined form, so a raw
+    * Tungsten is priced as a share of a Refined Tungsten whatever the tier shows (a form not on the bazaar falls back as usual).
+    */
+   public List<Line> lines(MiningItems.Tier tier, boolean forgePrices, ToDoubleFunction<String> price, Function<String, String> nameOf) {
       List<Line> out = new ArrayList<>();
       for (Map.Entry<String, Long> e : this.raw.entrySet()) {
          MiningItems.Family f = MiningItems.family(e.getKey());
          if (f != null) {
             MiningItems.Form form = f.form(tier);
-            out.add(new Line(e.getKey(), form.id(), form.name(), e.getValue() / (double) form.raw(), e.getValue() * perRaw(f, tier, price)));
+            out.add(new Line(e.getKey(), form.id(), form.name(), e.getValue() / (double) form.raw(), e.getValue() * perRaw(f, forgePrices && MiningItems.forged(f) ? MiningItems.Tier.SUPER : tier, price)));
          } else {
             double p = price.applyAsDouble(e.getKey());
             out.add(new Line(e.getKey(), e.getKey(), nameOf.apply(e.getKey()), e.getValue(), p > 0.0 ? e.getValue() * p : Double.NaN));
