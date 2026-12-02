@@ -202,7 +202,14 @@ final class MiningTracker {
          for (Map.Entry<String, Long> e : now.entrySet()) {
             long d = e.getValue() - before.getOrDefault(e.getKey(), 0L);
             if (d > 0L) {
-               gain(e.getKey(), d);
+               // Items can pass through the inventory on their way into a sack: remember them so the sack line that follows is not counted again.
+               long now2 = System.currentTimeMillis();
+               long left = credit.take(e.getKey(), d, now2);
+               if (left > 0L) {
+                  session.add(e.getKey(), left);
+                  credit.add(e.getKey(), left, now2);
+                  BazaarClient.LOG.info("Mining tracker: +{} {} (inventory)", left, e.getKey());
+               }
             }
          }
       }
@@ -296,6 +303,7 @@ final class MiningTracker {
       for (Map.Entry<String, Long> e : SackMessage.changes(hovers).entrySet()) {
          String id = names.id(e.getKey());
          gain(id != null ? id : e.getKey(), e.getValue());
+         BazaarClient.LOG.info("Mining tracker: {} {} (sack line)", e.getValue(), e.getKey());
       }
 
       rateMs = session.activeMs();

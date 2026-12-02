@@ -111,4 +111,10 @@ class CorpseTest {
       assertTrue(p.withCorpse(Corpse.VANGUARD, true).trackKeys());
       assertEquals(d, MiningPrefs.fromJson("{\"enabled\":true}"));
    }
+
+   @Test
+   void sameTooltipOnSeveralPartsCountsOnce() {
+      String h = "Added items:\n  +50 Fine Jade Gemstone (Gemstone Sack)";
+      assertEquals(50L, SackMessage.changes(List.of(h, h, h)).get("Fine Jade Gemstone"));
+   }
 }
