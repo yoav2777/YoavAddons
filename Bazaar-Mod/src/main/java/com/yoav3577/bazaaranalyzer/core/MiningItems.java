@@ -102,6 +102,11 @@ public final class MiningItems {
       }
    }
 
+   /** Families that are refined in the forge: raw Tungsten and Umber (Refined Tungsten / Umber). */
+   public static boolean forged(Family f) {
+      return f != null && (f.id().equals("TUNGSTEN") || f.id().equals("UMBER"));
+   }
+
    public static List<Family> families() {
       return List.copyOf(FAMILIES);
    }

@@ -4,6 +4,7 @@ import com.yoav3577.bazaaranalyzer.core.Cfg;
 import com.yoav3577.bazaaranalyzer.core.GraphPrefs;
 import com.yoav3577.bazaaranalyzer.core.LinkSettings;
 import com.yoav3577.bazaaranalyzer.core.Coins;
+import com.yoav3577.bazaaranalyzer.core.Corpse;
 import com.yoav3577.bazaaranalyzer.core.MiningItems;
 import com.yoav3577.bazaaranalyzer.core.MiningPrefs;
 import com.yoav3577.bazaaranalyzer.core.ModPrefs;
@@ -433,6 +434,27 @@ final class SettingsScreen extends Screen {
          Page.MINING, "Hide sack messages", "Hides the \"[Sacks] +N items\" chat lines on mining islands (still counted).",
          () -> MiningSettings.get().hideSackChat(), v -> MiningSettings.live(MiningSettings.get().withHideSackChat(v))
       ));
+      this.options.add(new Toggle(
+         Page.MINING, "Price Tungsten / Umber as refined",
+         "Prices raw Tungsten and Umber (not refined yet) from the price of Refined Tungsten / Umber, as if you put them in the forge "
+            + "(160 x 160 raw each), whatever \"Price items as\" says. Off: they are priced as the form chosen there.",
+         () -> MiningSettings.get().forgePrices(), v -> MiningSettings.live(MiningSettings.get().withForgePrices(v))
+      ));
+      this.options.add(new Toggle(
+         Page.MINING, "Lapis corpse", "Adds the items you get from Lapis corpses you open (Glacite Mineshaft) to the tracker. Lapis corpses need no key.",
+         () -> MiningSettings.get().corpse(Corpse.LAPIS), v -> MiningSettings.live(MiningSettings.get().withCorpse(Corpse.LAPIS, v))
+      ));
+      for (Corpse c : Corpse.values()) {
+         if (c.needsKey()) {
+            this.options.add(new Toggle(
+               Page.MINING, c.label + " corpse",
+               "Adds the items you get from " + c.label + " corpses you open to the tracker, and counts a " + c.keyName
+                  + " (bazaar price) for each one: \"Money Spent On Keys\" shows under the profit per hour.",
+               () -> MiningSettings.get().corpse(c), v -> MiningSettings.live(MiningSettings.get().withCorpse(c, v))
+            ));
+         }
+      }
+
       this.options.add(new Action(
          Page.MINING, "Reset session", "Profit and timer back to zero. Also: the \"Reset mining tracker\" key (Controls) or /ya mining reset.",
          () -> "Reset", MiningTracker::reset

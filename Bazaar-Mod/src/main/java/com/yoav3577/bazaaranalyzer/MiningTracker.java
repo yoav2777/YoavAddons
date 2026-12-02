@@ -4,8 +4,11 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.yoav3577.bazaaranalyzer.core.Coins;
+import com.yoav3577.bazaaranalyzer.core.Corpse;
+import com.yoav3577.bazaaranalyzer.core.CorpseLoot;
 import com.yoav3577.bazaaranalyzer.core.FailureLimiter;
 import com.yoav3577.bazaaranalyzer.core.ItemNames;
+import com.yoav3577.bazaaranalyzer.core.LootCredit;
 import com.yoav3577.bazaaranalyzer.core.MiningItems;
 import com.yoav3577.bazaaranalyzer.core.MiningPrefs;
 import com.yoav3577.bazaaranalyzer.core.MiningSession;
@@ -46,6 +49,9 @@ final class MiningTracker {
    private static final long PRICE_MS = 300000L;
    private static final FailureLimiter failures = new FailureLimiter(600);
    private static MiningSession session = new MiningSession();
+   /** Reads the corpse loot chat lines; what it counts is kept in credit so the sack line / inventory rise for the same items is not counted again. */
+   private static CorpseLoot loot = new CorpseLoot();
+   private static final LootCredit credit = new LootCredit();
    private static volatile ItemNames names = ItemNames.base();
    private static volatile boolean namesLoaded;
    /** Inventory contents at the last look (family raw id or bazaar id -> raw count), null = take a fresh look first. */
@@ -106,6 +112,8 @@ final class MiningTracker {
 
    static void reset() {
       session = new MiningSession();
+      loot = new CorpseLoot();
+      credit.clear();
       inventory = null;
       rateMs = 0L;
    }
@@ -194,7 +202,7 @@ final class MiningTracker {
          for (Map.Entry<String, Long> e : now.entrySet()) {
             long d = e.getValue() - before.getOrDefault(e.getKey(), 0L);
             if (d > 0L) {
-               session.add(e.getKey(), d);
+               gain(e.getKey(), d);
             }
          }
       }
@@ -226,15 +234,60 @@ final class MiningTracker {
       }
    }
 
+   /** A gain from a sack line or the inventory: what a corpse loot message already counted is not counted again. */
+   private static void gain(String id, long count) {
+      long left = count > 0L ? credit.take(id, count, System.currentTimeMillis()) : count;
+      if (left != 0L) {
+         MiningItems.Hit h = MiningItems.byId(id);
+         session.add(count > 0L && h != null ? h.family().id() : id, left);
+      }
+   }
+
    private static double price(String id) {
       PriceData.Live l = PriceData.live(id);
       return l == null ? Double.NaN : l.instaSell() > 0.0 ? l.instaSell() : l.instaBuy();
    }
 
-   /** Reads a sack line; true when it should be hidden. */
+   /** What a key costs to buy (insta-buy), unlike the worth of items, which is insta-sell. */
+   private static double buyPrice(String id) {
+      PriceData.Live l = PriceData.live(id);
+      return l == null ? Double.NaN : l.instaBuy() > 0.0 ? l.instaBuy() : l.instaSell();
+   }
+
+   /** Reads a corpse loot line (the type's items, and its key for the types that need one), see CorpseLoot. */
+   private static void corpse(String text, MiningPrefs p, long now) {
+      credit.expire(now);
+      for (CorpseLoot.Event e : loot.feed(text, now)) {
+         if (!p.corpse(e.corpse())) {
+            continue;
+         }
+
+         if (e.header()) {
+            session.addKey(e.corpse(), 1L);
+            continue;
+         }
+
+         String id = names.id(e.name());
+         if (id == null && !e.explicit()) {
+            continue; // a bare line that is no known item: probably not a reward
+         }
+
+         String key = id != null ? id : e.name();
+         session.add(key, e.count());
+         credit.add(key, e.count(), now);
+      }
+   }
+
+   /** Reads a corpse loot line and a sack line; true when the sack line should be hidden. */
    private static boolean chat(Component message) {
       MiningPrefs p = MiningSettings.get();
-      if (!p.enabled() || paused || !SackMessage.isSacks(message.getString()) || !onIsland() && System.currentTimeMillis() - lastOnIsland > LEAVE_GRACE_MS) {
+      long now = System.currentTimeMillis();
+      if (!p.enabled() || paused || !onIsland() && now - lastOnIsland > LEAVE_GRACE_MS) {
+         return false;
+      }
+
+      corpse(message.getString(), p, now);
+      if (!SackMessage.isSacks(message.getString())) {
          return false;
       }
 
@@ -242,7 +295,7 @@ final class MiningTracker {
       hovers(message, hovers, 0);
       for (Map.Entry<String, Long> e : SackMessage.changes(hovers).entrySet()) {
          String id = names.id(e.getKey());
-         session.add(id != null ? id : e.getKey(), e.getValue());
+         gain(id != null ? id : e.getKey(), e.getValue());
       }
 
       rateMs = session.activeMs();
@@ -359,7 +412,7 @@ final class MiningTracker {
             String found = n.id(k);
             return found != null ? found : k;
          };
-         List<MiningSession.Line> lines = s.lines(p.tier(), k -> price(id.apply(k)), k -> n.name(id.apply(k)));
+         List<MiningSession.Line> lines = s.lines(p.tier(), p.forgePrices(), k -> price(id.apply(k)), k -> n.name(id.apply(k)));
          total = MiningSession.total(lines);
          perHour = MiningSession.perHour(total, rateMs);
          int shown = Math.min(p.lines(), lines.size());
@@ -384,6 +437,12 @@ final class MiningTracker {
 
       if (p.show() != MiningPrefs.Show.TOTAL) {
          out.add(Row.text("§6Profit Per Hour: " + coins(perHour)));
+      }
+
+      if (p.trackKeys()) {
+         long used = s.keys().values().stream().mapToLong(Long::longValue).sum();
+         double spent = sample && s.isEmpty() ? 1500000 : s.keyCost(MiningTracker::buyPrice);
+         out.add(Row.text("§cMoney Spent On Keys: " + coins(spent) + (used > 0L && !sample ? " §7(" + used + (used == 1L ? " key)" : " keys)") : "")));
       }
 
       if (inventory) {
