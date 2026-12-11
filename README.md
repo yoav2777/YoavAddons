@@ -32,7 +32,7 @@ access to your local network: allow it).
 
 ### Mining tracker
 
-On mining islands (Dwarven Mines, Crystal Hollows, Mineshafts, Gold Mine, Deep Caverns) a draggable box shows what you
+On mining islands (Dwarven Mines, Crystal Hollows, Mineshafts, Golemforge (the old Gold Mine), Copper Mine, Deep Caverns) a draggable box shows what you
 mined and its bazaar worth (insta-sell): total, per hour of mining, or both, plus the top items. It counts Hypixel's
 "[Sacks] +N items" chat lines (keep **Sack Notifications** on in Hypixel's `/settings`; the mod can hide the lines) and
 bazaar items that land in your inventory. Settings: `/ya` > **Mining** (price items as Normal, Enchanted or Super

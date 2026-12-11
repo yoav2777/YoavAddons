@@ -15,7 +15,7 @@ import java.util.regex.Pattern;
  */
 public final class SackMessage {
    private static final Pattern AREA = Pattern.compile("^Area:\\s*(.+)$");
-   private static final Set<String> MINING = Set.of("dwarven mines", "crystal hollows", "mineshaft", "gold mine", "deep caverns");
+   private static final Set<String> MINING = Set.of("dwarven mines", "crystal hollows", "mineshaft", "gold mine", "deep caverns", "golemforge", "copper mine");
    private static final Pattern LINE = Pattern.compile("^\\s*([+-][\\d,]+)\\s+(.+?)\\s+\\(([^()]*)\\)\\s*$");
 
    private SackMessage() {
