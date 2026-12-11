@@ -1,6 +1,7 @@
 package com.yoav3577.bazaaranalyzer.core;
 
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -48,7 +49,8 @@ public final class SackMessage {
    /** Item name -> change (negative for removed), summed over the hover texts; empty when nothing matches. */
    public static Map<String, Long> changes(List<String> hovers) {
       Map<String, Long> out = new LinkedHashMap<>();
-      for (String h : hovers) {
+      // The same tooltip can sit on several parts of the one chat line: count each distinct text once.
+      for (String h : new LinkedHashSet<>(hovers)) {
          if (h == null) {
             continue;
          }

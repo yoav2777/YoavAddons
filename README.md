@@ -38,6 +38,13 @@ mined and its bazaar worth (insta-sell): total, per hour of mining, or both, plu
 bazaar items that land in your inventory. Settings: `/ya` > **Mining** (price items as Normal, Enchanted or Super
 compacted, move the box). Reset: `/ya mining reset` or the "Reset mining tracker" key.
 
+**Corpses** (Glacite Mineshaft): the items from every corpse you open are added to the tracker, read from Hypixel's
+"CORPSE LOOT!" chat lines. In `/ya` > **Mining** there is a toggle per corpse type: **Lapis** (no key) only adds the
+items; **Tungsten**, **Umber** and **Vanguard** also count a key (Tungsten Key, Umber Key, Skeleton Key, bazaar insta-buy
+price) per corpse, and a **Money Spent On Keys** line shows right under the profit per hour. Items that also show up in a
+sack line or your inventory are not counted twice. **Price Tungsten / Umber as refined** prices raw Tungsten and Umber from
+Refined Tungsten / Umber (as if you put them in the forge) instead of the form chosen in "Price items as".
+
 ### Lowball tracker on more than one PC
 
 The lowball tracker's data is saved on the PC you play on. To share it between your PCs (desktop + laptop):
