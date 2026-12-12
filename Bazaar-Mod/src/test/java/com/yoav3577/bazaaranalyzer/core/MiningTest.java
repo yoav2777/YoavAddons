@@ -149,6 +149,8 @@ class MiningTest {
       assertEquals("1h 03m", Coins.time(3780000));
       assertEquals("Dwarven Mines", SackMessage.area(List.of("§b§lInfo", " §r§b§lArea: §r§7Dwarven Mines")));
       assertTrue(SackMessage.isMining("Crystal Hollows"));
+      assertTrue(SackMessage.isMining("Golemforge"));
+      assertTrue(SackMessage.isMining("Copper Mine"));
       assertFalse(SackMessage.isMining("Hub"));
    }
 }

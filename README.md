@@ -32,11 +32,18 @@ access to your local network: allow it).
 
 ### Mining tracker
 
-On mining islands (Dwarven Mines, Crystal Hollows, Mineshafts, Gold Mine, Deep Caverns) a draggable box shows what you
+On mining islands (Dwarven Mines, Crystal Hollows, Mineshafts, Golemforge (the old Gold Mine), Copper Mine, Deep Caverns) a draggable box shows what you
 mined and its bazaar worth (insta-sell): total, per hour of mining, or both, plus the top items. It counts Hypixel's
 "[Sacks] +N items" chat lines (keep **Sack Notifications** on in Hypixel's `/settings`; the mod can hide the lines) and
 bazaar items that land in your inventory. Settings: `/ya` > **Mining** (price items as Normal, Enchanted or Super
 compacted, move the box). Reset: `/ya mining reset` or the "Reset mining tracker" key.
+
+**Corpses** (Glacite Mineshaft): the items from every corpse you open are added to the tracker, read from Hypixel's
+"CORPSE LOOT!" chat lines. In `/ya` > **Mining** there is a toggle per corpse type: **Lapis** (no key) only adds the
+items; **Tungsten**, **Umber** and **Vanguard** also count a key (Tungsten Key, Umber Key, Skeleton Key, bazaar insta-buy
+price) per corpse, and a **Money Spent On Keys** line shows right under the profit per hour. Items that also show up in a
+sack line or your inventory are not counted twice. **Price Tungsten / Umber as refined** prices raw Tungsten and Umber from
+Refined Tungsten / Umber (as if you put them in the forge) instead of the form chosen in "Price items as".
 
 ### Lowball tracker on more than one PC
 

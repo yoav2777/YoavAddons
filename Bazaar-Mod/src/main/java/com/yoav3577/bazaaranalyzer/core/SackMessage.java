@@ -1,6 +1,7 @@
 package com.yoav3577.bazaaranalyzer.core;
 
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -15,7 +16,7 @@ import java.util.regex.Pattern;
  */
 public final class SackMessage {
    private static final Pattern AREA = Pattern.compile("^Area:\\s*(.+)$");
-   private static final Set<String> MINING = Set.of("dwarven mines", "crystal hollows", "mineshaft", "gold mine", "deep caverns");
+   private static final Set<String> MINING = Set.of("dwarven mines", "crystal hollows", "mineshaft", "gold mine", "deep caverns", "golemforge", "copper mine");
    private static final Pattern LINE = Pattern.compile("^\\s*([+-][\\d,]+)\\s+(.+?)\\s+\\(([^()]*)\\)\\s*$");
 
    private SackMessage() {
@@ -48,7 +49,8 @@ public final class SackMessage {
    /** Item name -> change (negative for removed), summed over the hover texts; empty when nothing matches. */
    public static Map<String, Long> changes(List<String> hovers) {
       Map<String, Long> out = new LinkedHashMap<>();
-      for (String h : hovers) {
+      // The same tooltip can sit on several parts of the one chat line: count each distinct text once.
+      for (String h : new LinkedHashSet<>(hovers)) {
          if (h == null) {
             continue;
          }
