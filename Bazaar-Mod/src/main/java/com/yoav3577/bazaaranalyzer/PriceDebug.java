@@ -130,7 +130,17 @@ final class PriceDebug {
 
    private static void lines(Appraisal.Report r, List<Component> out) {
       Appraiser.Result res = r.result();
-      out.add(kv("Worth", Worth.coins(res.value()) + " (" + res.source().label + (res.craftCapped() ? ", capped by the easy craft" : res.capped() ? ", capped by a listing" : "") + ")", ChatFormatting.GOLD));
+      PriceModel.Quote pm = r.model();
+      String old = Worth.coins(res.value()) + " (" + res.source().label + (res.craftCapped() ? ", capped by the easy craft" : res.capped() ? ", capped by a listing" : "") + ")";
+      if (pm != null) {
+         out.add(kv("Worth", Worth.coins(pm.price()) + " (price model)", ChatFormatting.GOLD));
+         out.add(kv("Model range", Worth.coins(pm.low()) + " - " + Worth.coins(pm.high()) + " · " + pm.sameSetup() + " same-setup sales, "
+            + pm.live() + " listings", ChatFormatting.GRAY));
+         out.add(kv("Old estimate", old, ChatFormatting.GRAY));
+      } else {
+         out.add(kv("Worth", old, ChatFormatting.GOLD));
+         out.add(Component.literal("Price model off: start the Price Checker app").withStyle(ChatFormatting.DARK_GRAY));
+      }
       out.add(kv("Recent sales", res.comps() > 0 && Double.isFinite(res.recent())
          ? Worth.coins(res.recent()) + " from " + res.comps() + " comparable" : "none comparable", ChatFormatting.GRAY));
       if (res.month() >= 0) {
