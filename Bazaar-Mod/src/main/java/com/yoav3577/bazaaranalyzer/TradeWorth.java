@@ -190,7 +190,7 @@ final class TradeWorth {
       }
 
       double v = unit * in.count();
-      String note = r.error() != null ? "incomplete: " + r.error() : r.result().source() == Appraiser.Source.RECENT ? null : r.result().source().label;
+      String note = r.model() != null ? null : r.error() != null ? "incomplete: " + r.error() : r.result().source() == Appraiser.Source.RECENT ? null : r.result().source().label;
       return new TradeWorth.Line(Worth.line(name, v, note), v);
    }
 

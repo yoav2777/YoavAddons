@@ -61,11 +61,13 @@ final class Appraisal {
 
    /**
     * What an AH item is worth. value NaN = could not price it (error says why); craft = its craft price with these
-    * modifiers (null when unknown); filters = what "comparable" meant (the website link's filters + a pet level band).
+    * modifiers (null when unknown); filters = what "comparable" meant (the website link's filters + a pet level band);
+    * model = the Price Checker app's price (null when it isn't running), which wins over the old estimate.
     */
-   record Report(String tag, Appraiser.Result result, List<Filter> filters, List<String> filterLabels, double mods, double clean, CraftQuote craft, String error) {
+   record Report(String tag, Appraiser.Result result, List<Filter> filters, List<String> filterLabels, double mods, double clean, CraftQuote craft, String error,
+      PriceModel.Quote model) {
       double value() {
-         return this.result == null ? Double.NaN : this.result.value();
+         return this.model != null ? this.model.price() : this.result == null ? Double.NaN : this.result.value();
       }
    }
 
@@ -199,7 +201,8 @@ final class Appraisal {
          res = Appraiser.capByCraft(res, craft.easy(), craft.missing().isEmpty());
       }
 
-      return new Report(tag, res, List.copyOf(filters), List.copyOf(labels), mods, clean, craft, error);
+      PriceModel.Quote model = PriceModel.quote(tag, m.name(), raw, 1);
+      return new Report(tag, res, List.copyOf(filters), List.copyOf(labels), mods, clean, craft, error, model);
    }
 
    private static double modsOf(String tag, JsonObject row, CraftCtx ctx) {
